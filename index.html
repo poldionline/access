@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kopfbild reparieren – Firmenrechner</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef1f5;--paper:#fff;--ink:#17202b;--navy:#17365d;--line:#c9d2de;--code:#f4f6f9;--mark:#b4232f}
+@media(prefers-color-scheme:dark){:root{--bg:#11161d;--paper:#1a212b;--ink:#e6ebf2;--navy:#9cc0ee;--line:#344152;--code:#10161e;--mark:#ff8f98}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:820px;margin:0 auto;padding:32px 20px}
+h1{color:var(--navy);font-size:2rem;margin:0 0 8px;border-bottom:4px solid var(--navy);padding-bottom:12px}
+section{background:var(--paper);border:1px solid var(--line);padding:18px 22px;margin-top:20px}
+h2{color:var(--navy);font-size:1.2rem;margin:0 0 8px}
+pre{background:var(--code);border:1px solid var(--line);padding:12px;overflow-x:auto;font:13px/1.5 Consolas,monospace}
+code{font-family:Consolas,monospace}
+button{background:#17365d;color:#fff;border:0;padding:6px 14px;font:inherit;font-size:.85rem;cursor:pointer;margin-bottom:6px}
+.warn{border-left:6px solid var(--mark)}
+@media print{button{display:none}pre{white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<main>
+<h1>Kopfbild reparieren</h1>
+<p>Änderungen am Firmenrechner, damit sich das Bild im Rechnungskopf wieder austauschen lässt.</p>
+
+<section class="warn">
+<h2>Vorher</h2>
+<p>Access schließen und den <strong>ganzen Datenbankordner sichern</strong>. Darin liegt auch das bisherige Kopfbild unter <code>Daten\01_Bilder</code>. Dann die Datenbank mit <strong>Umschalttaste</strong> öffnen und <strong>Alt+F11</strong> drücken.</p>
+</section>
+
+<section>
+<h2>1. Modul <code>mod_DateiDialog</code>: Type-Block</h2>
+<p>Diese vier Zeilen im Block <code>Type DateiDialogStruktur</code> auf <code>LongPtr</code> ändern.</p>
+<button>Kopieren</button>
+<pre>        hwndOwner As LongPtr
+        hInstance As LongPtr
+        lCustData As LongPtr
+        lpfnHook As LongPtr</pre>
+</section>
+
+<section>
+<h2>2. Die beiden <code>Declare</code>-Zeilen ersetzen</h2>
+<p>Am Ende steht jetzt <code>As Long</code>.</p>
+<button>Kopieren</button>
+<pre>Declare PtrSafe Function GetOpenFileName Lib "comdlg32.dll" Alias "GetOpenFileNameA" (DateiDialogStruktur As DateiDialogStruktur) As Long
+Declare PtrSafe Function GetSaveFileName Lib "comdlg32.dll" Alias "GetSaveFileNameA" (DateiDialogStruktur As DateiDialogStruktur) As Long</pre>
+</section>
+
+<section>
+<h2>3. In der Funktion <code>DateiOeffnen</code></h2>
+<p>Nur die Zeile mit <code>lStructSize</code> ändern: <code>Len</code> wird zu <code>LenB</code>.</p>
+<button>Kopieren</button>
+<pre>    DateiDialogStruktur.lStructSize = LenB(DateiDialogStruktur)</pre>
+</section>
+
+<section>
+<h2>4. <code>Form_Einstellungen</code>: ganze Prozedur ersetzen</h2>
+<p>Von <code>Private Sub btnBild_Click()</code> bis zum zugehörigen <code>End Sub</code>.</p>
+<button>Kopieren</button>
+<pre>Private Sub btnBild_Click()
+    On Error GoTo Fehler_Datei_Öffnen
+    Dim DateiPfad As String
+    Dim pfad As String
+
+    DateiPfad = DateiOeffnen("", "Datei öffnen", "Bilder" &amp; Chr$(0) &amp; "*.jpg;*.jpeg;*.png;*.bmp" &amp; Chr$(0))
+    If DateiPfad = "" Then
+        MsgBox "Keine Datei ausgewählt."
+        Exit Sub
+    End If
+
+    CopyFileFSO DateiPfad, "Rechnungs_Kopf", "Daten\01_Bilder\", pfad, True
+    If pfad = "" Then
+        MsgBox "Kopieren fehlgeschlagen: " &amp; DateiPfad
+        Exit Sub
+    End If
+
+    Me.Kopf_Bild_URL = pfad
+    Me.Bild.Picture = CurrentProject.Path &amp; "\" &amp; pfad
+    MsgBox "Datei wurde erfolgreich importiert."
+    Exit Sub
+
+Fehler_Datei_Öffnen:
+    MsgBox "Fehler " &amp; Err.Number &amp; ": " &amp; Err.Description
+End Sub</pre>
+</section>
+
+<section>
+<h2>5. Speichern und testen</h2>
+<p><strong>Strg+S</strong>, dann in den Einstellungen ein Bild auswählen. Es sollte sofort in der Vorschau erscheinen. Danach eine Rechnung in der Vorschau ansehen.</p>
+<p>Am besten ein JPG mit etwa 800 Pixel Breite verwenden.</p>
+</section>
+</main>
+<script>
+document.querySelectorAll('button').forEach(function(b){
+  b.onclick=function(){
+    var r=document.createRange(),s=getSelection();
+    r.selectNodeContents(b.nextElementSibling);s.removeAllRanges();s.addRange(r);
+    var ok=false;try{ok=document.execCommand('copy')}catch(e){}
+    b.textContent=ok?'Kopiert':'Markiert, jetzt Strg+C';
+    setTimeout(function(){b.textContent='Kopieren'},2000);
+  };
+});
+</script>
+</body>
+</html>
